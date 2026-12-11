@@ -65,3 +65,24 @@ func TestReadResponseChecksumFileError(t *testing.T) {
 		t.Fatalf("expected Error code -2, got %d", fsErr.Code)
 	}
 }
+
+func TestReadResponseByteSliceChecksStatus(t *testing.T) {
+	pkt := []byte{
+		byte(ReadFileResp),
+		0xfe, // int8(-2) = LFS_ERR_NOENT
+		0x00, 0x00,
+		0x00, 0x00, 0x00, 0x00, // offset
+		0x00, 0x00, 0x00, 0x00, // file size
+		0x00, 0x00, 0x00, 0x00, // chunk len
+	}
+
+	var resp ReadFileResponse
+	err := ReadResponse(pkt, ReadFileResp, &resp)
+	var fsErr Error
+	if !errors.As(err, &fsErr) {
+		t.Fatalf("expected fsproto.Error, got %T (%v)", err, err)
+	}
+	if fsErr.Code != -2 {
+		t.Fatalf("expected Error code -2, got %d", fsErr.Code)
+	}
+}

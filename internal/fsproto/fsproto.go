@@ -204,7 +204,7 @@ func ReadResponse(b []byte, expect FSRespOpcode, out interface{}) error {
 		field := ot.Elem().Field(i)
 		fieldValue := ov.Field(i)
 
-		// If the last field is a byte slice, just read the remaining data into it and return.
+		// If the last field is a byte slice, read the remaining data into it before checking Status.
 		if i == ot.Elem().NumField()-1 {
 			if field.Type.Kind() == reflect.Slice && field.Type.Elem().Kind() == reflect.Uint8 {
 				data, err := io.ReadAll(r)
@@ -212,7 +212,7 @@ func ReadResponse(b []byte, expect FSRespOpcode, out interface{}) error {
 					return err
 				}
 				fieldValue.SetBytes(data)
-				return nil
+				break
 			}
 		}
 

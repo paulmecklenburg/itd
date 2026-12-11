@@ -484,6 +484,9 @@ func (fl *File) Read(b []byte) (int, error) {
 	if fl.closed {
 		return 0, fsproto.ErrFileClosed
 	}
+	if len(b) == 0 {
+		return 0, nil
+	}
 
 	fl.fs.mtx.Lock()
 	defer fl.fs.mtx.Unlock()
@@ -501,9 +504,20 @@ func (fl *File) Read(b []byte) (int, error) {
 		<-fl.fs.dev.fsNotifyCh
 	}
 
+	mtu := uint32(fl.fs.mtu(char))
+	return fl.readFrom(b, mtu, func(opcode fsproto.FSReqOpcode, req any) error {
+		return fsproto.WriteRequest(char, opcode, req)
+	}, fl.fs.awaitNotification)
+}
+
+func (fl *File) readFrom(
+	b []byte,
+	mtu uint32,
+	writeReq func(opcode fsproto.FSReqOpcode, req any) error,
+	awaitNotify func() ([]byte, error),
+) (int, error) {
 	transferred := uint32(0)
 	maxLen := uint32(len(b))
-	mtu := uint32(fl.fs.mtu(char))
 
 	amountLeft := maxLen - transferred
 	chunkLen := mtu
@@ -511,7 +525,7 @@ func (fl *File) Read(b []byte) (int, error) {
 		chunkLen = amountLeft
 	}
 
-	err = fsproto.WriteRequest(char, fsproto.ReadFileHeaderOpcode, fsproto.ReadFileHeaderRequest{
+	err := writeReq(fsproto.ReadFileHeaderOpcode, fsproto.ReadFileHeaderRequest{
 		PathLen: uint16(len(fl.path)),
 		Offset:  fl.offset,
 		ReadLen: chunkLen,
@@ -522,7 +536,7 @@ func (fl *File) Read(b []byte) (int, error) {
 	}
 
 	for {
-		buf, err := fl.fs.awaitNotification()
+		buf, err := awaitNotify()
 		if err != nil {
 			return int(transferred), err
 		}
@@ -534,8 +548,12 @@ func (fl *File) Read(b []byte) (int, error) {
 
 		fl.size = rfr.FileSize
 
-		if rfr.Offset == rfr.FileSize || rfr.ChunkLen == 0 {
+		if rfr.Offset >= rfr.FileSize || rfr.ChunkLen == 0 {
 			return int(transferred), io.EOF
+		}
+
+		if int(rfr.ChunkLen) > len(rfr.Data) {
+			return int(transferred), errors.New("truncated filesystem read response")
 		}
 
 		n := copy(b[transferred:], rfr.Data[:rfr.ChunkLen])
@@ -544,6 +562,10 @@ func (fl *File) Read(b []byte) (int, error) {
 
 		if fl.ProgressFunc != nil {
 			fl.ProgressFunc(fl.offset, rfr.FileSize)
+		}
+
+		if fl.offset >= rfr.FileSize {
+			return int(transferred), io.EOF
 		}
 
 		if transferred == maxLen {
@@ -556,7 +578,7 @@ func (fl *File) Read(b []byte) (int, error) {
 			chunkLen = amountLeft
 		}
 
-		err = fsproto.WriteRequest(char, fsproto.ReadFileOpcode, fsproto.ReadFileRequest{
+		err = writeReq(fsproto.ReadFileOpcode, fsproto.ReadFileRequest{
 			Status:  0x01,
 			Offset:  fl.offset,
 			ReadLen: chunkLen,
