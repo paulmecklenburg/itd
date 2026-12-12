@@ -239,6 +239,14 @@ func (i *ITD) Disconnect(_ context.Context, _ *rpc.Empty) (*rpc.StringResponse, 
 	return &rpc.StringResponse{Value: addr}, err
 }
 
+func (i *ITD) Pause(_ context.Context, _ *rpc.Empty) (*rpc.Empty, error) {
+	return &rpc.Empty{}, i.dev.Pause()
+}
+
+func (i *ITD) Resume(_ context.Context, _ *rpc.Empty) (*rpc.Empty, error) {
+	return &rpc.Empty{}, i.dev.Resume()
+}
+
 func (i *ITD) Notify(_ context.Context, data *rpc.NotifyRequest) (*rpc.Empty, error) {
 	return &rpc.Empty{}, i.dev.Notify(data.Title, data.Body)
 }

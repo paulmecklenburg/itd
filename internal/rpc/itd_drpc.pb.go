@@ -54,6 +54,8 @@ type DRPCITDClient interface {
 	FirmwareUpgrade(ctx context.Context, in *FirmwareUpgradeRequest) (DRPCITD_FirmwareUpgradeClient, error)
 	Connect(ctx context.Context, in *ConnectRequest) (*StringResponse, error)
 	Disconnect(ctx context.Context, in *Empty) (*StringResponse, error)
+	Pause(ctx context.Context, in *Empty) (*Empty, error)
+	Resume(ctx context.Context, in *Empty) (*Empty, error)
 }
 
 type drpcITDClient struct {
@@ -345,6 +347,24 @@ func (c *drpcITDClient) Disconnect(ctx context.Context, in *Empty) (*StringRespo
 	return out, nil
 }
 
+func (c *drpcITDClient) Pause(ctx context.Context, in *Empty) (*Empty, error) {
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, "/rpc.ITD/Pause", drpcEncoding_File_itd_proto{}, in, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *drpcITDClient) Resume(ctx context.Context, in *Empty) (*Empty, error) {
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, "/rpc.ITD/Resume", drpcEncoding_File_itd_proto{}, in, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 type DRPCITDServer interface {
 	HeartRate(context.Context, *Empty) (*IntResponse, error)
 	WatchHeartRate(*Empty, DRPCITD_WatchHeartRateStream) error
@@ -362,6 +382,8 @@ type DRPCITDServer interface {
 	FirmwareUpgrade(*FirmwareUpgradeRequest, DRPCITD_FirmwareUpgradeStream) error
 	Connect(context.Context, *ConnectRequest) (*StringResponse, error)
 	Disconnect(context.Context, *Empty) (*StringResponse, error)
+	Pause(context.Context, *Empty) (*Empty, error)
+	Resume(context.Context, *Empty) (*Empty, error)
 }
 
 type DRPCITDUnimplementedServer struct{}
@@ -430,9 +452,17 @@ func (s *DRPCITDUnimplementedServer) Disconnect(context.Context, *Empty) (*Strin
 	return nil, drpcerr.WithCode(errors.New("Unimplemented"), drpcerr.Unimplemented)
 }
 
+func (s *DRPCITDUnimplementedServer) Pause(context.Context, *Empty) (*Empty, error) {
+	return nil, drpcerr.WithCode(errors.New("Unimplemented"), drpcerr.Unimplemented)
+}
+
+func (s *DRPCITDUnimplementedServer) Resume(context.Context, *Empty) (*Empty, error) {
+	return nil, drpcerr.WithCode(errors.New("Unimplemented"), drpcerr.Unimplemented)
+}
+
 type DRPCITDDescription struct{}
 
-func (DRPCITDDescription) NumMethods() int { return 16 }
+func (DRPCITDDescription) NumMethods() int { return 18 }
 
 func (DRPCITDDescription) Method(n int) (string, drpc.Encoding, drpc.Receiver, interface{}, bool) {
 	switch n {
@@ -580,6 +610,24 @@ func (DRPCITDDescription) Method(n int) (string, drpc.Encoding, drpc.Receiver, i
 						in1.(*Empty),
 					)
 			}, DRPCITDServer.Disconnect, true
+	case 16:
+		return "/rpc.ITD/Pause", drpcEncoding_File_itd_proto{},
+			func(srv interface{}, ctx context.Context, in1, in2 interface{}) (drpc.Message, error) {
+				return srv.(DRPCITDServer).
+					Pause(
+						ctx,
+						in1.(*Empty),
+					)
+			}, DRPCITDServer.Pause, true
+	case 17:
+		return "/rpc.ITD/Resume", drpcEncoding_File_itd_proto{},
+			func(srv interface{}, ctx context.Context, in1, in2 interface{}) (drpc.Message, error) {
+				return srv.(DRPCITDServer).
+					Resume(
+						ctx,
+						in1.(*Empty),
+					)
+			}, DRPCITDServer.Resume, true
 	default:
 		return "", nil, nil, nil, false
 	}
@@ -824,6 +872,38 @@ type drpcITD_DisconnectStream struct {
 }
 
 func (x *drpcITD_DisconnectStream) SendAndClose(m *StringResponse) error {
+	if err := x.MsgSend(m, drpcEncoding_File_itd_proto{}); err != nil {
+		return err
+	}
+	return x.CloseSend()
+}
+
+type DRPCITD_PauseStream interface {
+	drpc.Stream
+	SendAndClose(*Empty) error
+}
+
+type drpcITD_PauseStream struct {
+	drpc.Stream
+}
+
+func (x *drpcITD_PauseStream) SendAndClose(m *Empty) error {
+	if err := x.MsgSend(m, drpcEncoding_File_itd_proto{}); err != nil {
+		return err
+	}
+	return x.CloseSend()
+}
+
+type DRPCITD_ResumeStream interface {
+	drpc.Stream
+	SendAndClose(*Empty) error
+}
+
+type drpcITD_ResumeStream struct {
+	drpc.Stream
+}
+
+func (x *drpcITD_ResumeStream) SendAndClose(m *Empty) error {
 	if err := x.MsgSend(m, drpcEncoding_File_itd_proto{}); err != nil {
 		return err
 	}

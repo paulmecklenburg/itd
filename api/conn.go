@@ -23,3 +23,16 @@ func (c *Client) Disconnect(ctx context.Context) (string, error) {
 	}
 	return res.GetValue(), nil
 }
+
+// Pause disconnects any active watch and suppresses itd's auto-reconnect and BlueZ auto-attach
+// until Resume is called.
+func (c *Client) Pause(ctx context.Context) error {
+	_, err := c.client.Pause(ctx, &rpc.Empty{})
+	return err
+}
+
+// Resume re-enables itd's BlueZ connection watcher and auto-reconnect after Pause.
+func (c *Client) Resume(ctx context.Context) error {
+	_, err := c.client.Resume(ctx, &rpc.Empty{})
+	return err
+}

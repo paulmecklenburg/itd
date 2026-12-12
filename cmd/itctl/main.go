@@ -4,11 +4,13 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/urfave/cli/v2"
 	"go.elara.ws/itd/api"
+	"go.elara.ws/itd/infinitime"
 	"go.elara.ws/logger"
 	"go.elara.ws/logger/log"
 )
@@ -25,11 +27,12 @@ func main() {
 		syscall.SIGTERM,
 	)
 
-	// This goroutine ensures that itctl will exit
-	// at most 200ms after the user sends SIGINT/SIGTERM.
+	// This goroutine ensures that itctl will exit promptly
+	// after the user sends SIGINT/SIGTERM while still allowing
+	// brief cleanup (e.g. stopping BLE discovery and resuming itd).
 	go func() {
 		<-ctx.Done()
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(2 * time.Second)
 		os.Exit(0)
 	}()
 
@@ -182,6 +185,53 @@ func main() {
 						Action:  fwUpgrade,
 					},
 					{
+						Flags: []cli.Flag{
+							&cli.PathFlag{
+								Name:    "archive",
+								Aliases: []string{"a"},
+								Usage:   "Path to firmware archive (.zip file)",
+							},
+							&cli.PathFlag{
+								Name:    "init-packet",
+								Aliases: []string{"i"},
+								Usage:   "Path to init packet (.dat file)",
+							},
+							&cli.PathFlag{
+								Name:    "firmware",
+								Aliases: []string{"f"},
+								Usage:   "Path to firmware image (.bin file)",
+							},
+							&cli.StringFlag{
+								Name:    "mac",
+								Aliases: []string{"m"},
+								Usage:   "Target watch Bluetooth MAC address (optional; scans if omitted)",
+							},
+							&cli.StringFlag{
+								Name:  "adapter",
+								Value: "hci0",
+								Usage: "BlueZ Bluetooth adapter to use",
+							},
+							&cli.UintFlag{
+								Name:  "prn",
+								Value: 10,
+								Usage: "Packet Receipt Notification interval in packets (1-255)",
+							},
+							&cli.DurationFlag{
+								Name:  "packet-delay",
+								Value: infinitime.DefaultRecoveryPacketDelay,
+								Usage: "Pacing delay between WRITE_NO_RSP packets",
+							},
+							&cli.DurationFlag{
+								Name:  "scan-timeout",
+								Value: 20 * time.Second,
+								Usage: "Timeout for BLE discovery",
+							},
+						},
+						Name:   "recover",
+						Usage:  "Flash a PineTime in recovery firmware directly over BLE without pairing",
+						Action: fwRecover,
+					},
+					{
 						Name:    "version",
 						Aliases: []string{"ver"},
 						Usage:   "Get firmware version of InfiniTime",
@@ -299,7 +349,7 @@ func main() {
 			},
 		},
 		Before: func(c *cli.Context) error {
-			if !isHelpCmd() {
+			if !isHelpCmd() && !isStandaloneCmd(os.Args) {
 				newClient, err := api.New(c.String("socket-path"))
 				if err != nil {
 					return err
@@ -333,9 +383,34 @@ func isHelpCmd() bool {
 		return true
 	}
 	for _, arg := range os.Args {
-		if arg == "-h" || arg == "help" {
+		if arg == "-h" || arg == "--help" || arg == "help" {
 			return true
 		}
 	}
 	return false
+}
+
+func isStandaloneCmd(args []string) bool {
+	var positional []string
+	for i := 1; i < len(args); i++ {
+		arg := args[i]
+		if arg == "-s" || arg == "--socket-path" {
+			i++
+			continue
+		}
+		if strings.HasPrefix(arg, "-s=") || strings.HasPrefix(arg, "--socket-path=") {
+			continue
+		}
+		if strings.HasPrefix(arg, "-") {
+			continue
+		}
+		positional = append(positional, arg)
+		if len(positional) >= 2 {
+			break
+		}
+	}
+	if len(positional) < 2 {
+		return false
+	}
+	return (positional[0] == "fw" || positional[0] == "firmware") && positional[1] == "recover"
 }

@@ -265,6 +265,7 @@ type Device struct {
 	connecting          bool
 	manualConnecting    bool
 	manualDisconnect    bool
+	paused              bool
 	manualTargetMAC     string
 	pendingExternalMAC  string
 	lastDisconnectedMAC string
@@ -311,6 +312,57 @@ func (d *Device) IsConnected() bool {
 	return d.isConnected
 }
 
+// IsPaused reports whether the device is currently paused (for example, during recovery DFU).
+func (d *Device) IsPaused() bool {
+	d.connStateMtx.Lock()
+	defer d.connStateMtx.Unlock()
+	return d.paused
+}
+
+// Pause disconnects any active watch, stops auto-reconnect, and suppresses BlueZ
+// external-connection auto-attach until Resume is called.
+func (d *Device) Pause() error {
+	d.connStateMtx.Lock()
+	d.paused = true
+	d.connStateMtx.Unlock()
+
+	d.cancelReconnect()
+
+	d.opMtx.Lock()
+	defer d.opMtx.Unlock()
+
+	d.connStateMtx.Lock()
+	prevMac := d.mac
+	d.isConnected = false
+	oldDiscCh := d.disconnectCh
+	d.disconnectCh = nil
+	d.connStateMtx.Unlock()
+
+	closeChanIfOpen(oldDiscCh)
+
+	if prevMac != "" {
+		d.clearActiveNotifications(prevMac)
+		disconnectBlueZDevice(d.adapterID, prevMac)
+	}
+
+	return nil
+}
+
+// Resume re-enables BlueZ external-connection watching and restarts auto-reconnect
+// if enabled and not manually disconnected.
+func (d *Device) Resume() error {
+	d.connStateMtx.Lock()
+	d.paused = false
+	shouldRestart := !d.isConnected && !d.manualDisconnect && !d.manualConnecting && d.manualTargetMAC == "" && d.shouldAutoReconnect()
+	d.connStateMtx.Unlock()
+
+	if shouldRestart {
+		d.startReconnectLoop(false)
+	}
+
+	return nil
+}
+
 // ConnectTo connects to an InfiniTime device, switching away from the currently
 // connected watch if needed. If address is empty, it connects to any allowed watch.
 func (d *Device) ConnectTo(ctx context.Context, address string) (string, error) {
@@ -336,6 +388,10 @@ func (d *Device) ConnectTo(ctx context.Context, address string) (string, error) 
 	}
 
 	d.connStateMtx.Lock()
+	if d.paused {
+		d.connStateMtx.Unlock()
+		return "", errors.New("device is paused")
+	}
 	d.manualConnecting = true
 	d.manualTargetMAC = targetMAC
 	avoidMAC := d.lastDisconnectedMAC
@@ -347,7 +403,7 @@ func (d *Device) ConnectTo(ctx context.Context, address string) (string, error) 
 		d.connStateMtx.Lock()
 		d.manualConnecting = false
 		d.manualTargetMAC = ""
-		shouldRestart := switchedOrFailed && !d.isConnected && !d.manualDisconnect && d.shouldAutoReconnect()
+		shouldRestart := switchedOrFailed && !d.isConnected && !d.manualDisconnect && !d.paused && d.shouldAutoReconnect()
 		d.connStateMtx.Unlock()
 		if shouldRestart {
 			d.startReconnectLoop(false)
@@ -834,7 +890,7 @@ func (d *Device) startReconnectLoop(applyPrevGrace bool) {
 	}
 
 	d.connStateMtx.Lock()
-	if d.isConnected || d.reconnecting || d.manualDisconnect || d.manualConnecting || d.manualTargetMAC != "" || d.connecting || d.pendingExternalMAC != "" {
+	if d.isConnected || d.reconnecting || d.manualDisconnect || d.paused || d.manualConnecting || d.manualTargetMAC != "" || d.connecting || d.pendingExternalMAC != "" {
 		d.connStateMtx.Unlock()
 		return
 	}
@@ -891,7 +947,7 @@ func (d *Device) reconnectLoop(ctx context.Context, applyPrevGrace bool) {
 		}
 
 		d.connStateMtx.Lock()
-		stopLoop := d.manualDisconnect || !d.shouldAutoReconnect()
+		stopLoop := d.manualDisconnect || d.paused || !d.shouldAutoReconnect()
 		prevMAC := d.lastDisconnectedMAC
 		prevDisconnectAt := d.lastDisconnectTime
 		ignoreMAC := d.ignoreExternalMAC
@@ -1010,6 +1066,7 @@ func (d *Device) handleConnectionChange(addr bluetooth.Address, mac string, conn
 		}
 		closeChanIfOpen(d.disconnectCh)
 		shouldReconnect := !d.manualDisconnect &&
+			!d.paused &&
 			!d.connecting &&
 			!d.manualConnecting &&
 			d.manualTargetMAC == "" &&
@@ -1046,7 +1103,7 @@ func (d *Device) handleConnectionChange(addr bluetooth.Address, mac string, conn
 
 	now := time.Now()
 	d.connStateMtx.Lock()
-	if d.connecting || d.manualConnecting {
+	if d.paused || d.connecting || d.manualConnecting {
 		d.connStateMtx.Unlock()
 		return
 	}
@@ -1086,8 +1143,9 @@ func (d *Device) handleExternalConnect(addr bluetooth.Address, mac string) {
 	d.connStateMtx.Lock()
 	alreadySame := d.isConnected && strings.EqualFold(d.mac, mac)
 	manualConflict := d.manualConnecting && (d.manualTargetMAC == "" || !strings.EqualFold(d.manualTargetMAC, mac))
+	paused := d.paused
 	d.connStateMtx.Unlock()
-	if alreadySame || manualConflict {
+	if alreadySame || manualConflict || paused {
 		return
 	}
 
@@ -1096,7 +1154,7 @@ func (d *Device) handleExternalConnect(addr bluetooth.Address, mac string) {
 
 	if err := d.connectAndInit(ctx, addr, true); err != nil {
 		d.connStateMtx.Lock()
-		shouldRestart := !d.isConnected && !d.manualDisconnect && !d.manualConnecting && d.manualTargetMAC == "" && d.shouldAutoReconnect()
+		shouldRestart := !d.isConnected && !d.manualDisconnect && !d.paused && !d.manualConnecting && d.manualTargetMAC == "" && d.shouldAutoReconnect()
 		d.connStateMtx.Unlock()
 		if shouldRestart {
 			d.startReconnectLoop(false)

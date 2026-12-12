@@ -108,12 +108,36 @@ func TestConnectRequestAndITDServiceDescriptors(t *testing.T) {
 	if got := discMethod.Output().FullName(); got != "rpc.StringResponse" {
 		t.Fatalf("Disconnect output = %q, want rpc.StringResponse", got)
 	}
+
+	pauseMethod := itdSvc.Methods().ByName("Pause")
+	if pauseMethod == nil {
+		t.Fatal("ITD.Pause method descriptor is nil")
+	}
+	if got := pauseMethod.Input().FullName(); got != "rpc.Empty" {
+		t.Fatalf("Pause input = %q, want rpc.Empty", got)
+	}
+	if got := pauseMethod.Output().FullName(); got != "rpc.Empty" {
+		t.Fatalf("Pause output = %q, want rpc.Empty", got)
+	}
+
+	resumeMethod := itdSvc.Methods().ByName("Resume")
+	if resumeMethod == nil {
+		t.Fatal("ITD.Resume method descriptor is nil")
+	}
+	if got := resumeMethod.Input().FullName(); got != "rpc.Empty" {
+		t.Fatalf("Resume input = %q, want rpc.Empty", got)
+	}
+	if got := resumeMethod.Output().FullName(); got != "rpc.Empty" {
+		t.Fatalf("Resume output = %q, want rpc.Empty", got)
+	}
 }
 
 type mockITDServer struct {
 	DRPCITDUnimplementedServer
 	lastConnectAddr string
 	disconnected    bool
+	paused          bool
+	resumed         bool
 }
 
 func (m *mockITDServer) Connect(_ context.Context, req *ConnectRequest) (*StringResponse, error) {
@@ -124,6 +148,16 @@ func (m *mockITDServer) Connect(_ context.Context, req *ConnectRequest) (*String
 func (m *mockITDServer) Disconnect(_ context.Context, _ *Empty) (*StringResponse, error) {
 	m.disconnected = true
 	return &StringResponse{Value: "AA:BB:CC:DD:EE:FF"}, nil
+}
+
+func (m *mockITDServer) Pause(_ context.Context, _ *Empty) (*Empty, error) {
+	m.paused = true
+	return &Empty{}, nil
+}
+
+func (m *mockITDServer) Resume(_ context.Context, _ *Empty) (*Empty, error) {
+	m.resumed = true
+	return &Empty{}, nil
 }
 
 func TestDRPCConnectAndDisconnectRoundTrip(t *testing.T) {
@@ -161,6 +195,20 @@ func TestDRPCConnectAndDisconnectRoundTrip(t *testing.T) {
 	}
 	if discResp.GetValue() != "AA:BB:CC:DD:EE:FF" || !impl.disconnected {
 		t.Fatalf("unexpected Disconnect result: resp=%q disconnected=%v", discResp.GetValue(), impl.disconnected)
+	}
+
+	if _, err := client.Pause(ctx, &Empty{}); err != nil {
+		t.Fatalf("client.Pause failed: %v", err)
+	}
+	if !impl.paused {
+		t.Fatal("expected Pause handler to be called")
+	}
+
+	if _, err := client.Resume(ctx, &Empty{}); err != nil {
+		t.Fatalf("client.Resume failed: %v", err)
+	}
+	if !impl.resumed {
+		t.Fatal("expected Resume handler to be called")
 	}
 
 	_ = dconn.Close()

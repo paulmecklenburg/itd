@@ -1153,7 +1153,7 @@ var file_itd_proto_rawDesc = []byte{
 	0x6d, 0x6f, 0x64, 0x65, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x04, 0x6d, 0x6f, 0x64, 0x65,
 	0x22, 0x2a, 0x0a, 0x0e, 0x43, 0x6f, 0x6e, 0x6e, 0x65, 0x63, 0x74, 0x52, 0x65, 0x71, 0x75, 0x65,
 	0x73, 0x74, 0x12, 0x18, 0x0a, 0x07, 0x61, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x18, 0x01, 0x20,
-	0x01, 0x28, 0x09, 0x52, 0x07, 0x61, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x32, 0xfe, 0x05, 0x0a,
+	0x01, 0x28, 0x09, 0x52, 0x07, 0x61, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x32, 0xc1, 0x06, 0x0a,
 	0x03, 0x49, 0x54, 0x44, 0x12, 0x29, 0x0a, 0x09, 0x48, 0x65, 0x61, 0x72, 0x74, 0x52, 0x61, 0x74,
 	0x65, 0x12, 0x0a, 0x2e, 0x72, 0x70, 0x63, 0x2e, 0x45, 0x6d, 0x70, 0x74, 0x79, 0x1a, 0x10, 0x2e,
 	0x72, 0x70, 0x63, 0x2e, 0x49, 0x6e, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
@@ -1201,7 +1201,12 @@ var file_itd_proto_rawDesc = []byte{
 	0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x2d,
 	0x0a, 0x0a, 0x44, 0x69, 0x73, 0x63, 0x6f, 0x6e, 0x6e, 0x65, 0x63, 0x74, 0x12, 0x0a, 0x2e, 0x72,
 	0x70, 0x63, 0x2e, 0x45, 0x6d, 0x70, 0x74, 0x79, 0x1a, 0x13, 0x2e, 0x72, 0x70, 0x63, 0x2e, 0x53,
-	0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0xc2, 0x03,
+	0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65,
+	0x12, 0x1f, 0x0a, 0x05, 0x50, 0x61, 0x75, 0x73, 0x65, 0x12, 0x0a, 0x2e, 0x72, 0x70, 0x63, 0x2e,
+	0x45, 0x6d, 0x70, 0x74, 0x79, 0x1a, 0x0a, 0x2e, 0x72, 0x70, 0x63, 0x2e, 0x45, 0x6d, 0x70, 0x74,
+	0x79, 0x12, 0x20, 0x0a, 0x06, 0x52, 0x65, 0x73, 0x75, 0x6d, 0x65, 0x12, 0x0a, 0x2e, 0x72, 0x70,
+	0x63, 0x2e, 0x45, 0x6d, 0x70, 0x74, 0x79, 0x1a, 0x0a, 0x2e, 0x72, 0x70, 0x63, 0x2e, 0x45, 0x6d,
+	0x70, 0x74, 0x79, 0x32, 0xc2, 0x03,
 	0x0a, 0x02, 0x46, 0x53, 0x12, 0x2a, 0x0a, 0x09, 0x52, 0x65, 0x6d, 0x6f, 0x76, 0x65, 0x41, 0x6c,
 	0x6c, 0x12, 0x11, 0x2e, 0x72, 0x70, 0x63, 0x2e, 0x50, 0x61, 0x74, 0x68, 0x73, 0x52, 0x65, 0x71,
 	0x75, 0x65, 0x73, 0x74, 0x1a, 0x0a, 0x2e, 0x72, 0x70, 0x63, 0x2e, 0x45, 0x6d, 0x70, 0x74, 0x79,
@@ -1291,42 +1296,46 @@ var file_itd_proto_depIdxs = []int32{
 	8,  // 16: rpc.ITD.FirmwareUpgrade:input_type -> rpc.FirmwareUpgradeRequest
 	19, // 17: rpc.ITD.Connect:input_type -> rpc.ConnectRequest
 	2,  // 18: rpc.ITD.Disconnect:input_type -> rpc.Empty
-	11, // 19: rpc.FS.RemoveAll:input_type -> rpc.PathsRequest
-	11, // 20: rpc.FS.Remove:input_type -> rpc.PathsRequest
-	12, // 21: rpc.FS.Rename:input_type -> rpc.RenameRequest
-	11, // 22: rpc.FS.MkdirAll:input_type -> rpc.PathsRequest
-	11, // 23: rpc.FS.Mkdir:input_type -> rpc.PathsRequest
-	10, // 24: rpc.FS.ReadDir:input_type -> rpc.PathRequest
-	13, // 25: rpc.FS.Upload:input_type -> rpc.TransferRequest
-	13, // 26: rpc.FS.Download:input_type -> rpc.TransferRequest
-	18, // 27: rpc.FS.LoadResources:input_type -> rpc.LoadResourcesRequest
-	3,  // 28: rpc.ITD.HeartRate:output_type -> rpc.IntResponse
-	3,  // 29: rpc.ITD.WatchHeartRate:output_type -> rpc.IntResponse
-	3,  // 30: rpc.ITD.BatteryLevel:output_type -> rpc.IntResponse
-	3,  // 31: rpc.ITD.WatchBatteryLevel:output_type -> rpc.IntResponse
-	5,  // 32: rpc.ITD.Motion:output_type -> rpc.MotionResponse
-	5,  // 33: rpc.ITD.WatchMotion:output_type -> rpc.MotionResponse
-	3,  // 34: rpc.ITD.StepCount:output_type -> rpc.IntResponse
-	3,  // 35: rpc.ITD.WatchStepCount:output_type -> rpc.IntResponse
-	4,  // 36: rpc.ITD.Version:output_type -> rpc.StringResponse
-	4,  // 37: rpc.ITD.Address:output_type -> rpc.StringResponse
-	2,  // 38: rpc.ITD.Notify:output_type -> rpc.Empty
-	2,  // 39: rpc.ITD.SetTime:output_type -> rpc.Empty
-	2,  // 40: rpc.ITD.WeatherUpdate:output_type -> rpc.Empty
-	9,  // 41: rpc.ITD.FirmwareUpgrade:output_type -> rpc.DFUProgress
-	4,  // 42: rpc.ITD.Connect:output_type -> rpc.StringResponse
-	4,  // 43: rpc.ITD.Disconnect:output_type -> rpc.StringResponse
-	2,  // 44: rpc.FS.RemoveAll:output_type -> rpc.Empty
-	2,  // 45: rpc.FS.Remove:output_type -> rpc.Empty
-	2,  // 46: rpc.FS.Rename:output_type -> rpc.Empty
-	2,  // 47: rpc.FS.MkdirAll:output_type -> rpc.Empty
-	2,  // 48: rpc.FS.Mkdir:output_type -> rpc.Empty
-	15, // 49: rpc.FS.ReadDir:output_type -> rpc.DirResponse
-	16, // 50: rpc.FS.Upload:output_type -> rpc.TransferProgress
-	16, // 51: rpc.FS.Download:output_type -> rpc.TransferProgress
-	17, // 52: rpc.FS.LoadResources:output_type -> rpc.ResourceLoadProgress
-	28, // [28:53] is the sub-list for method output_type
-	3,  // [3:28] is the sub-list for method input_type
+	2,  // 19: rpc.ITD.Pause:input_type -> rpc.Empty
+	2,  // 20: rpc.ITD.Resume:input_type -> rpc.Empty
+	11, // 21: rpc.FS.RemoveAll:input_type -> rpc.PathsRequest
+	11, // 22: rpc.FS.Remove:input_type -> rpc.PathsRequest
+	12, // 23: rpc.FS.Rename:input_type -> rpc.RenameRequest
+	11, // 24: rpc.FS.MkdirAll:input_type -> rpc.PathsRequest
+	11, // 25: rpc.FS.Mkdir:input_type -> rpc.PathsRequest
+	10, // 26: rpc.FS.ReadDir:input_type -> rpc.PathRequest
+	13, // 27: rpc.FS.Upload:input_type -> rpc.TransferRequest
+	13, // 28: rpc.FS.Download:input_type -> rpc.TransferRequest
+	18, // 29: rpc.FS.LoadResources:input_type -> rpc.LoadResourcesRequest
+	3,  // 30: rpc.ITD.HeartRate:output_type -> rpc.IntResponse
+	3,  // 31: rpc.ITD.WatchHeartRate:output_type -> rpc.IntResponse
+	3,  // 32: rpc.ITD.BatteryLevel:output_type -> rpc.IntResponse
+	3,  // 33: rpc.ITD.WatchBatteryLevel:output_type -> rpc.IntResponse
+	5,  // 34: rpc.ITD.Motion:output_type -> rpc.MotionResponse
+	5,  // 35: rpc.ITD.WatchMotion:output_type -> rpc.MotionResponse
+	3,  // 36: rpc.ITD.StepCount:output_type -> rpc.IntResponse
+	3,  // 37: rpc.ITD.WatchStepCount:output_type -> rpc.IntResponse
+	4,  // 38: rpc.ITD.Version:output_type -> rpc.StringResponse
+	4,  // 39: rpc.ITD.Address:output_type -> rpc.StringResponse
+	2,  // 40: rpc.ITD.Notify:output_type -> rpc.Empty
+	2,  // 41: rpc.ITD.SetTime:output_type -> rpc.Empty
+	2,  // 42: rpc.ITD.WeatherUpdate:output_type -> rpc.Empty
+	9,  // 43: rpc.ITD.FirmwareUpgrade:output_type -> rpc.DFUProgress
+	4,  // 44: rpc.ITD.Connect:output_type -> rpc.StringResponse
+	4,  // 45: rpc.ITD.Disconnect:output_type -> rpc.StringResponse
+	2,  // 46: rpc.ITD.Pause:output_type -> rpc.Empty
+	2,  // 47: rpc.ITD.Resume:output_type -> rpc.Empty
+	2,  // 48: rpc.FS.RemoveAll:output_type -> rpc.Empty
+	2,  // 49: rpc.FS.Remove:output_type -> rpc.Empty
+	2,  // 50: rpc.FS.Rename:output_type -> rpc.Empty
+	2,  // 51: rpc.FS.MkdirAll:output_type -> rpc.Empty
+	2,  // 52: rpc.FS.Mkdir:output_type -> rpc.Empty
+	15, // 53: rpc.FS.ReadDir:output_type -> rpc.DirResponse
+	16, // 54: rpc.FS.Upload:output_type -> rpc.TransferProgress
+	16, // 55: rpc.FS.Download:output_type -> rpc.TransferProgress
+	17, // 56: rpc.FS.LoadResources:output_type -> rpc.ResourceLoadProgress
+	30, // [30:57] is the sub-list for method output_type
+	3,  // [3:30] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name

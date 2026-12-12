@@ -70,6 +70,8 @@ service ITD {
     rpc FirmwareUpgrade(FirmwareUpgradeRequest) returns (stream DFUProgress);
     rpc Connect(ConnectRequest) returns (StringResponse);
     rpc Disconnect(Empty) returns (StringResponse);
+    rpc Pause(Empty) returns (Empty);
+    rpc Resume(Empty) returns (Empty);
 }
 
 message PathRequest {
