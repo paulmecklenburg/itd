@@ -26,13 +26,16 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
-	"go.elara.ws/drpc/muxserver"
+	"github.com/hashicorp/yamux"
 	"go.elara.ws/itd/infinitime"
 	"go.elara.ws/itd/internal/rpc"
 	"go.elara.ws/logger/log"
+	"storj.io/drpc"
 	"storj.io/drpc/drpcmux"
+	"storj.io/drpc/drpcserver"
 )
 
 var (
@@ -78,10 +81,77 @@ func startSocket(ctx context.Context, wg WaitGroup, dev *infinitime.Device) erro
 	wg.Add(1)
 	go func() {
 		defer wg.Done("socket")
-		muxserver.New(mux).Serve(ctx, ln)
+		_ = newMuxServer(mux).Serve(ctx, ln)
 	}()
 
 	return nil
+}
+
+// muxServer serves DRPC over yamux-multiplexed connections and guarantees that
+// session accept loops terminate cleanly on any session shutdown error (such as
+// EPIPE/ECONNRESET when a client closes mid-RPC), avoiding the 100% CPU spin
+// loop in go.elara.ws/drpc/muxserver.
+type muxServer struct {
+	srv      *drpcserver.Server
+	sessions sync.WaitGroup
+}
+
+func newMuxServer(handler drpc.Handler) *muxServer {
+	return &muxServer{srv: drpcserver.New(handler)}
+}
+
+func (s *muxServer) Serve(ctx context.Context, ln net.Listener) error {
+	stopClose := context.AfterFunc(ctx, func() {
+		_ = ln.Close()
+	})
+	defer stopClose()
+
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			if ctx.Err() != nil || errors.Is(err, net.ErrClosed) {
+				s.sessions.Wait()
+				return nil
+			}
+			s.sessions.Wait()
+			return err
+		}
+
+		sess, err := yamux.Server(conn, nil)
+		if err != nil {
+			_ = conn.Close()
+			continue
+		}
+
+		s.sessions.Add(1)
+		go func() {
+			defer s.sessions.Done()
+			s.handleSession(ctx, sess)
+		}()
+	}
+}
+
+func (s *muxServer) handleSession(ctx context.Context, sess *yamux.Session) {
+	defer sess.Close()
+	stopClose := context.AfterFunc(ctx, func() {
+		_ = sess.Close()
+	})
+	defer stopClose()
+
+	for {
+		conn, err := sess.Accept()
+		if err != nil {
+			if sess.IsClosed() || errors.Is(err, io.EOF) || errors.Is(err, yamux.ErrSessionShutdown) || ctx.Err() != nil {
+				return
+			}
+			return
+		}
+
+		go func(c net.Conn) {
+			defer c.Close()
+			_ = s.srv.ServeOne(ctx, c)
+		}(conn)
+	}
 }
 
 type ITD struct {

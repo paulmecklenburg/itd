@@ -59,6 +59,7 @@ func fwUpgrade(c *cli.Context) error {
 	// Create new scanner of connection
 	for event := range progress {
 		if event.Err != nil {
+			bar.Finish()
 			return event.Err
 		}
 
@@ -66,10 +67,6 @@ func fwUpgrade(c *cli.Context) error {
 		bar.SetTotal(event.Total)
 		// Set amount of bytes received in progress bar
 		bar.SetCurrent(int64(event.Received))
-		// If transfer finished, break
-		if int64(event.Sent) == event.Total {
-			break
-		}
 	}
 	// Finish progress bar
 	bar.Finish()
